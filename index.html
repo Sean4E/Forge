@@ -1,0 +1,1717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FORGE — 3D Game Design Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0e11;
+    --surface: #13151a;
+    --surface2: #1a1d25;
+    --border: #252830;
+    --border-active: #e8a020;
+    --amber: #e8a020;
+    --amber-dim: #b37a16;
+    --amber-glow: rgba(232,160,32,0.12);
+    --amber-glow2: rgba(232,160,32,0.06);
+    --text: #dde0ea;
+    --text-dim: #6e7385;
+    --text-muted: #3d404d;
+    --accent: #e8a020;
+    --red: #e05050;
+    --green: #50c878;
+    --blue: #5090e0;
+    --radius: 6px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Barlow', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(232,160,32,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(232,160,32,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Header */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(13,14,17,0.92);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 4px;
+    color: var(--amber);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    font-weight: 300;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border: 1px solid var(--border);
+    padding: 3px 8px;
+    border-radius: 3px;
+  }
+
+  .header-actions { display: flex; gap: 10px; align-items: center; }
+
+  /* Tabs */
+  .tab-bar {
+    display: flex;
+    gap: 2px;
+    padding: 24px 32px 0;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    z-index: 1;
+  }
+
+  .tab-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 12px 24px;
+    border: 1px solid transparent;
+    border-bottom: none;
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    border-radius: 6px 6px 0 0;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+  }
+
+  .tab-btn .tab-icon { font-size: 14px; }
+
+  .tab-btn:hover { color: var(--text); background: var(--surface2); }
+
+  .tab-btn.active {
+    color: var(--amber);
+    background: var(--surface);
+    border-color: var(--border);
+    border-bottom-color: var(--surface);
+  }
+
+  .tab-num {
+    font-size: 9px;
+    background: var(--border);
+    color: var(--text-dim);
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .tab-btn.active .tab-num {
+    background: var(--amber);
+    color: var(--bg);
+  }
+
+  /* Main layout */
+  .main {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 36px 32px;
+  }
+
+  /* Tab panels */
+  .tab-panel { display: none; animation: fadeIn 0.3s ease; }
+  .tab-panel.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Section header */
+  .panel-header {
+    margin-bottom: 36px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  .panel-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 42px;
+    letter-spacing: 3px;
+    color: var(--text);
+    line-height: 1;
+  }
+  .panel-title span { color: var(--amber); }
+
+  .panel-desc {
+    font-size: 13px;
+    color: var(--text-dim);
+    font-weight: 300;
+    margin-top: 4px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.5px;
+  }
+
+  .panel-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--amber);
+    border: 1px solid var(--amber-dim);
+    padding: 6px 14px;
+    border-radius: 3px;
+    background: var(--amber-glow2);
+  }
+
+  /* Input groups */
+  .group {
+    margin-bottom: 32px;
+  }
+
+  .group-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--amber);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .group-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .field-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .field-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+  .field-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+
+  /* Fields */
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field.full { grid-column: 1 / -1; }
+
+  label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  input[type="text"],
+  input[type="number"],
+  textarea,
+  select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Barlow', sans-serif;
+    font-size: 14px;
+    font-weight: 400;
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+    appearance: none;
+  }
+
+  input:focus, textarea:focus, select:focus {
+    border-color: var(--amber);
+    box-shadow: 0 0 0 3px var(--amber-glow);
+  }
+
+  input::placeholder, textarea::placeholder { color: var(--text-muted); }
+
+  textarea { resize: vertical; min-height: 80px; }
+
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236e7385' fill='none' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 36px;
+    cursor: pointer;
+  }
+
+  select option { background: var(--surface2); }
+
+  /* Chip / Toggle group */
+  .chip-group { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .chip {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    padding: 7px 14px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .chip:hover { border-color: var(--amber-dim); color: var(--text); }
+
+  .chip.selected {
+    border-color: var(--amber);
+    background: var(--amber-glow);
+    color: var(--amber);
+  }
+
+  /* Color swatch picker */
+  .swatch-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .swatch {
+    width: 32px; height: 32px;
+    border-radius: 4px;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .swatch:hover { transform: scale(1.1); }
+  .swatch.selected { border-color: white; }
+  .swatch.selected::after {
+    content: '✓';
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    color: white;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+  }
+
+  /* Slider */
+  .range-field { display: flex; flex-direction: column; gap: 8px; }
+  .range-row { display: flex; align-items: center; gap: 12px; }
+  input[type="range"] {
+    flex: 1;
+    appearance: none;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    border: none;
+    padding: 0;
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--amber);
+    cursor: pointer;
+    border: 2px solid var(--bg);
+    transition: transform 0.15s;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+  .range-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--amber);
+    min-width: 28px;
+    text-align: right;
+  }
+
+  /* Buttons */
+  .btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 11px 24px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    border: 1px solid;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-primary {
+    background: var(--amber);
+    border-color: var(--amber);
+    color: var(--bg);
+  }
+  .btn-primary:hover { background: #f0a820; box-shadow: 0 0 20px rgba(232,160,32,0.3); }
+
+  .btn-ghost {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--text-dim);
+  }
+  .btn-ghost:hover { border-color: var(--text-dim); color: var(--text); }
+
+  .btn-danger {
+    background: transparent;
+    border-color: #3d1f1f;
+    color: var(--red);
+  }
+  .btn-danger:hover { border-color: var(--red); background: rgba(224,80,80,0.08); }
+
+  .actions-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 40px;
+    padding-top: 28px;
+    border-top: 1px solid var(--border);
+    gap: 12px;
+  }
+
+  /* Progress bar */
+  .progress-bar {
+    width: 100%;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 4px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--amber-dim), var(--amber));
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+  .progress-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+  }
+
+  /* Output panel */
+  .output-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+  .output-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .output-card.full { grid-column: 1 / -1; }
+
+  .output-card-header {
+    background: var(--surface2);
+    padding: 12px 18px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--amber);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .output-card-body { padding: 18px; }
+
+  .brief-line {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .brief-line:last-child { border-bottom: none; }
+  .brief-key {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    min-width: 110px;
+    flex-shrink: 0;
+  }
+  .brief-val { color: var(--text); font-weight: 400; }
+  .brief-val .tag {
+    display: inline-block;
+    background: var(--amber-glow);
+    border: 1px solid var(--amber-dim);
+    color: var(--amber);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    margin: 2px 3px 2px 0;
+  }
+
+  .export-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 18px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    line-height: 1.8;
+    color: var(--text);
+    white-space: pre-wrap;
+    max-height: 400px;
+    overflow-y: auto;
+  }
+
+  .export-box::-webkit-scrollbar { width: 4px; }
+  .export-box::-webkit-scrollbar-track { background: transparent; }
+  .export-box::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* Notification */
+  .toast {
+    position: fixed;
+    bottom: 32px; right: 32px;
+    background: var(--surface);
+    border: 1px solid var(--amber);
+    color: var(--amber);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    padding: 12px 20px;
+    border-radius: 6px;
+    z-index: 999;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* Incomplete indicator */
+  .required-asterisk { color: var(--amber); }
+
+  /* Info tooltip text */
+  .field-hint {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    letter-spacing: 0.5px;
+  }
+
+  /* Divider */
+  .divider { height: 1px; background: var(--border); margin: 28px 0; }
+
+  /* Completeness rings on tab */
+  .completion-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: background 0.3s;
+  }
+  .completion-dot.done { background: var(--green); }
+  .completion-dot.partial { background: var(--amber); }
+
+  @media (max-width: 768px) {
+    .tab-bar { padding: 12px 16px 0; overflow-x: auto; gap: 1px; }
+    .main { padding: 24px 16px; }
+    .field-grid { grid-template-columns: 1fr; }
+    .field-grid.cols-2, .field-grid.cols-3 { grid-template-columns: 1fr; }
+    .output-grid { grid-template-columns: 1fr; }
+    .panel-title { font-size: 32px; }
+    .actions-row { flex-wrap: wrap; }
+    header { padding: 0 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    FORGE
+    <span class="logo-tag">3D Design Brief Tool</span>
+  </div>
+  <div class="header-actions">
+    <div style="font-family:'DM Mono',monospace; font-size:10px; color:var(--text-dim); letter-spacing:1px; text-align:right;">
+      <div id="progressLabel" class="progress-label">COMPLETION 0%</div>
+      <div class="progress-bar" style="width:160px; margin-top:5px;">
+        <div class="progress-fill" id="globalProgress" style="width:0%"></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('character', this)">
+    <span class="tab-icon">🧍</span> Character
+    <span class="tab-num" id="char-num">1</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('environment', this)">
+    <span class="tab-icon">🏔️</span> Environment
+    <span class="tab-num" id="env-num">2</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('props', this)">
+    <span class="tab-icon">🪑</span> Props
+    <span class="tab-num" id="props-num">3</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('output', this)">
+    <span class="tab-icon">📋</span> Brief
+    <span class="tab-num" id="out-num">4</span>
+  </button>
+</div>
+
+<div class="main">
+
+  <!-- ======== CHARACTER ======== -->
+  <div class="tab-panel active" id="panel-character">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title">Character <span>Design</span></div>
+        <div class="panel-desc">// Third-person protagonist & key figures</div>
+      </div>
+      <div class="panel-badge">LAYER 01 / CHARACTER</div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">Identity</div>
+      <div class="field-grid cols-3">
+        <div class="field">
+          <label>Character Name</label>
+          <input type="text" id="char-name" placeholder="e.g. Kira Voss" oninput="updateProgress()">
+        </div>
+        <div class="field">
+          <label>Role / Archetype</label>
+          <select id="char-role" onchange="updateProgress()">
+            <option value="">— Select —</option>
+            <option>Protagonist / Hero</option>
+            <option>Anti-Hero</option>
+            <option>Villain</option>
+            <option>Supporting NPC</option>
+            <option>Companion</option>
+            <option>Creature / Monster</option>
+            <option>Boss Enemy</option>
+            <option>Civilian NPC</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Perceived Age Range</label>
+          <select id="char-age" onchange="updateProgress()">
+            <option value="">— Select —</option>
+            <option>Child (8–12)</option>
+            <option>Teen (13–17)</option>
+            <option>Young Adult (18–25)</option>
+            <option>Adult (26–40)</option>
+            <option>Middle-Aged (41–60)</option>
+            <option>Elder (60+)</option>
+            <option>Ancient / Ageless</option>
+            <option>Unknown / Ambiguous</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">Physical Build</div>
+      <div class="field-grid cols-2" style="margin-bottom:14px;">
+        <div class="field">
+          <label>Height & Scale</label>
+          <select id="char-height">
+            <option value="">— Select —</option>
+            <option>Very Short (child scale)</option>
+            <option>Short (below average)</option>
+            <option>Average human height</option>
+            <option>Tall (above average)</option>
+            <option>Very Tall / Imposing</option>
+            <option>Towering / Giant</option>
+            <option>Miniature / Creature</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Body Type</label>
+          <select id="char-body">
+            <option value="">— Select —</option>
+            <option>Lean / Wiry</option>
+            <option>Athletic / Toned</option>
+            <option>Stocky / Muscular</option>
+            <option>Heavy / Large</option>
+            <option>Slim / Slender</option>
+            <option>Hunched / Asymmetric</option>
+            <option>Mechanical / Hybrid</option>
+            <option>Amorphous / Non-human</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Silhouette Keywords</label>
+        <input type="text" id="char-silhouette" placeholder="e.g. broad shoulders, flowing cape, mechanical left arm...">
+        <div class="field-hint">Describe what makes this character immediately readable at a distance</div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">Visual Style</div>
+      <div class="field">
+        <label>Art Direction</label>
+        <div class="chip-group" id="char-style-chips">
+          <span class="chip" onclick="toggleChip(this,'char-style')">Photorealistic</span>
+          <span class="chip" onclick="toggleChip(this,'char-style')">Stylized / Semi-real</span>
+          <span class="chip" onclick="toggleChip(this,'char-style')">Anime / Cel-shaded</span>
+          <span class="chip" onclick="toggleChip(this,'char-style')">Low Poly / Abstract</span>
+          <span class="chip" onclick="toggleChip(this,'char-style')">Painterly</span>
+          <span class="chip" onclick="toggleChip(this,'char-style')">Dark / Gritty</span>
+          <span class="chip" onclick="toggleChip(this,'char-style')">Vibrant / Saturated</span>
+          <span class="chip" onclick="toggleChip(this,'char-style')">Monochromatic</span>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="field-grid cols-2" style="margin-top:14px;">
+        <div class="field">
+          <label>Genre / Setting Influence</label>
+          <select id="char-genre" onchange="updateProgress()">
+            <option value="">— Select —</option>
+            <option>High Fantasy</option>
+            <option>Dark Fantasy</option>
+            <option>Sci-Fi / Space</option>
+            <option>Cyberpunk</option>
+            <option>Steampunk</option>
+            <option>Post-Apocalyptic</option>
+            <option>Historical / Period</option>
+            <option>Contemporary / Modern</option>
+            <option>Horror</option>
+            <option>Mythology / Folk</option>
+            <option>Supernatural / Occult</option>
+            <option>Genre-Mixed</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Cultural / Regional Influence</label>
+          <input type="text" id="char-culture" placeholder="e.g. East Asian, Norse, Afrofuturist, Celtic...">
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">Costume & Appearance</div>
+      <div class="field-grid cols-2">
+        <div class="field">
+          <label>Outfit Category</label>
+          <select id="char-outfit">
+            <option value="">— Select —</option>
+            <option>Heavy Armour / Tank</option>
+            <option>Light Armour / Scout</option>
+            <option>Robes / Mage</option>
+            <option>Casual / Civilian</option>
+            <option>Tactical / Military</option>
+            <option>Environmental Suit / Hazmat</option>
+            <option>Tribal / Primitive</option>
+            <option>Elegant / Noble</option>
+            <option>Mechanical / Exosuit</option>
+            <option>Hybrid / Mixed</option>
+            <option>No clothing (creature)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Costume Condition</label>
+          <select id="char-condition">
+            <option value="">— Select —</option>
+            <option>Pristine / New</option>
+            <option>Well-maintained</option>
+            <option>Battle-worn</option>
+            <option>Heavily damaged / repaired</option>
+            <option>Ancient / Decayed</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-top: 14px;">
+        <label style="display:block; margin-bottom:10px; font-family:'DM Mono',monospace; font-size:10px; color:var(--text-dim); letter-spacing:1px; text-transform:uppercase;">Primary Colour Palette</label>
+        <div class="swatch-group" id="char-colors">
+          <div class="swatch" style="background:#1a1a2e;" onclick="toggleSwatch(this)" title="Midnight Navy"></div>
+          <div class="swatch" style="background:#2d1b33;" onclick="toggleSwatch(this)" title="Deep Violet"></div>
+          <div class="swatch" style="background:#1e3a2f;" onclick="toggleSwatch(this)" title="Forest Dark"></div>
+          <div class="swatch" style="background:#3a1a1a;" onclick="toggleSwatch(this)" title="Blood Red"></div>
+          <div class="swatch" style="background:#8b6914;" onclick="toggleSwatch(this)" title="Bronze Gold"></div>
+          <div class="swatch" style="background:#2a3a50;" onclick="toggleSwatch(this)" title="Steel Blue"></div>
+          <div class="swatch" style="background:#c0c0c0;" onclick="toggleSwatch(this)" title="Silver"></div>
+          <div class="swatch" style="background:#f5e6c8;" onclick="toggleSwatch(this)" title="Ivory"></div>
+          <div class="swatch" style="background:#2c2c2c;" onclick="toggleSwatch(this)" title="Charcoal"></div>
+          <div class="swatch" style="background:#4a0e0e;" onclick="toggleSwatch(this)" title="Crimson"></div>
+          <div class="swatch" style="background:#0e3040;" onclick="toggleSwatch(this)" title="Deep Teal"></div>
+          <div class="swatch" style="background:#3d2a1a;" onclick="toggleSwatch(this)" title="Earthy Brown"></div>
+          <div class="swatch" style="background:#1e1e1e;" onclick="toggleSwatch(this)" title="Obsidian"></div>
+          <div class="swatch" style="background:#e8e8e8;" onclick="toggleSwatch(this)" title="White/Light"></div>
+          <div class="swatch" style="background:#ff6b35;" onclick="toggleSwatch(this)" title="Burnt Orange"></div>
+          <div class="swatch" style="background:#26a65b;" onclick="toggleSwatch(this)" title="Emerald"></div>
+          <input type="color" id="char-custom-color" style="width:32px;height:32px;padding:0;border:2px solid var(--border);border-radius:4px;cursor:pointer;background:transparent;" title="Custom colour">
+        </div>
+        <div class="field-hint" style="margin-top:6px;">Select up to 4 dominant tones · Click custom picker for other</div>
+      </div>
+
+      <div style="margin-top: 16px;">
+        <div class="field">
+          <label>Key Accessories / Equipment</label>
+          <input type="text" id="char-accessories" placeholder="e.g. twin daggers, mechanical arm, staff, shield, backpack...">
+        </div>
+      </div>
+
+      <div style="margin-top: 12px;">
+        <div class="field">
+          <label>Special Visual Features / Markings</label>
+          <input type="text" id="char-markings" placeholder="e.g. glowing eye, ritual tattoos, bioluminescent skin, burn scars...">
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">Personality & Story</div>
+      <div class="field-grid cols-2">
+        <div class="field">
+          <label>Personality Traits (affect design)</label>
+          <div class="chip-group" id="char-traits-chips">
+            <span class="chip" onclick="toggleChip(this,'char-traits')">Stoic</span>
+            <span class="chip" onclick="toggleChip(this,'char-traits')">Reckless</span>
+            <span class="chip" onclick="toggleChip(this,'char-traits')">Mysterious</span>
+            <span class="chip" onclick="toggleChip(this,'char-traits')">Cheerful</span>
+            <span class="chip" onclick="toggleChip(this,'char-traits')">Cunning</span>
+            <span class="chip" onclick="toggleChip(this,'char-traits')">Noble</span>
+            <span class="chip" onclick="toggleChip(this,'char-traits')">Chaotic</span>
+            <span class="chip" onclick="toggleChip(this,'char-traits')">Broken</span>
+            <span class="chip" onclick="toggleChip(this,'char-traits')">Wise</span>
+            <span class="chip" onclick="toggleChip(this,'char-traits')">Fierce</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Short Backstory / Notes</label>
+          <textarea id="char-backstory" placeholder="Brief origin or context that influences visual design decisions..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">Animation & Rig Requirements</div>
+      <div class="field-grid cols-2">
+        <div class="field">
+          <label>Locomotion Style</label>
+          <div class="chip-group" id="char-loco-chips">
+            <span class="chip" onclick="toggleChip(this,'char-loco')">Walk / Run</span>
+            <span class="chip" onclick="toggleChip(this,'char-loco')">Crouch / Sneak</span>
+            <span class="chip" onclick="toggleChip(this,'char-loco')">Climb</span>
+            <span class="chip" onclick="toggleChip(this,'char-loco')">Swim</span>
+            <span class="chip" onclick="toggleChip(this,'char-loco')">Fly / Float</span>
+            <span class="chip" onclick="toggleChip(this,'char-loco')">Roll / Dodge</span>
+            <span class="chip" onclick="toggleChip(this,'char-loco')">Mounted</span>
+            <span class="chip" onclick="toggleChip(this,'char-loco')">Slither / Crawl</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Combat / Action Style</label>
+          <div class="chip-group" id="char-combat-chips">
+            <span class="chip" onclick="toggleChip(this,'char-combat')">Melee</span>
+            <span class="chip" onclick="toggleChip(this,'char-combat')">Ranged</span>
+            <span class="chip" onclick="toggleChip(this,'char-combat')">Magic / Spells</span>
+            <span class="chip" onclick="toggleChip(this,'char-combat')">Stealth</span>
+            <span class="chip" onclick="toggleChip(this,'char-combat')">Tech / Gadgets</span>
+            <span class="chip" onclick="toggleChip(this,'char-combat')">Non-combat</span>
+          </div>
+        </div>
+      </div>
+      <div class="field-grid cols-2" style="margin-top:12px;">
+        <div class="field range-field">
+          <label>Polygon Budget (relative)</label>
+          <div class="range-row">
+            <span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text-dim)">Low</span>
+            <input type="range" id="char-poly" min="1" max="5" value="3" oninput="updateRangeVal(this, 'char-poly-val', ['Low\nPoly','Mobile','Mid','High-End','Cinematic'])">
+            <span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text-dim)">Cinematic</span>
+          </div>
+          <div class="range-val" style="font-size:11px; text-align:center;" id="char-poly-val">Mid</div>
+        </div>
+        <div class="field">
+          <label>Target Platform Hint</label>
+          <select id="char-platform">
+            <option value="">— Select —</option>
+            <option>Mobile</option>
+            <option>PC (Mid-range)</option>
+            <option>PC (High-end)</option>
+            <option>Console</option>
+            <option>VR / XR</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="actions-row">
+      <div></div>
+      <button class="btn btn-primary" onclick="switchTabByName('environment')">Next: Environment →</button>
+    </div>
+  </div>
+
+  <!-- ======== ENVIRONMENT ======== -->
+  <div class="tab-panel" id="panel-environment">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title">Environment <span>Design</span></div>
+        <div class="panel-desc">// World, biome, atmosphere & architecture</div>
+      </div>
+      <div class="panel-badge">LAYER 02 / ENVIRONMENT</div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">World Type</div>
+      <div class="field-grid cols-3">
+        <div class="field">
+          <label>Location Category</label>
+          <select id="env-location" onchange="updateProgress()">
+            <option value="">— Select —</option>
+            <option>Outdoor / Open World</option>
+            <option>Indoor / Interior</option>
+            <option>Underground / Cave</option>
+            <option>Aerial / Sky</option>
+            <option>Underwater / Ocean</option>
+            <option>Rooftops / Vertical City</option>
+            <option>Space / Void</option>
+            <option>Dimensional / Abstract</option>
+            <option>Mixed / Transitional</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Biome / Zone Type</label>
+          <select id="env-biome" onchange="updateProgress()">
+            <option value="">— Select —</option>
+            <option>Dense Forest / Jungle</option>
+            <option>Desert / Badlands</option>
+            <option>Arctic / Frozen Tundra</option>
+            <option>Mountain / Cliffs</option>
+            <option>Swamp / Wetlands</option>
+            <option>Urban / City</option>
+            <option>Ruins / Abandoned</option>
+            <option>Industrial / Factory</option>
+            <option>Coastal / Cliffs</option>
+            <option>Volcanic / Lava</option>
+            <option>Magical / Otherworldly</option>
+            <option>Custom (describe below)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>World Scale</label>
+          <select id="env-scale">
+            <option value="">— Select —</option>
+            <option>Compact / Tight corridors</option>
+            <option>Room-sized areas</option>
+            <option>Village / Settlement scale</option>
+            <option>Open area / Clearing</option>
+            <option>Large region / Open world</option>
+            <option>Massive / Epic scale</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" style="margin-top:12px;">
+        <label>Custom Biome / World Description</label>
+        <textarea id="env-custom" placeholder="Describe any unique world characteristics, lore elements, or specific visual requirements..."></textarea>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">Atmosphere & Lighting</div>
+      <div class="field-grid cols-3">
+        <div class="field">
+          <label>Time of Day</label>
+          <div class="chip-group" id="env-time-chips">
+            <span class="chip" onclick="toggleChipSingle(this,'env-time')">Dawn</span>
+            <span class="chip" onclick="toggleChipSingle(this,'env-time')">Morning</span>
+            <span class="chip" onclick="toggleChipSingle(this,'env-time')">Midday</span>
+            <span class="chip" onclick="toggleChipSingle(this,'env-time')">Afternoon</span>
+            <span class="chip" onclick="toggleChipSingle(this,'env-time')">Dusk</span>
+            <span class="chip" onclick="toggleChipSingle(this,'env-time')">Night</span>
+            <span class="chip" onclick="toggleChipSingle(this,'env-time')">Perpetual Dark</span>
+            <span class="chip" onclick="toggleChipSingle(this,'env-time')">Timeless</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Weather Condition</label>
+          <div class="chip-group" id="env-weather-chips">
+            <span class="chip" onclick="toggleChipSingle(this,'env-weather')">Clear / Sunny</span>
+            <span class="chip" onclick="toggleChipSingle(this,'env-weather')">Overcast</span>
+            <span class="chip" onclick="toggleChipSingle(this,'env-weather')">Foggy / Misty</span>
+            <span class="chip" onclick="toggleChipSingle(this,'env-weather')">Rain / Storm</span>
+            <span class="chip" onclick="toggleChipSingle(this,'env-weather')">Snow / Blizzard</span>
+            <span class="chip" onclick="toggleChipSingle(this,'env-weather')">Ash / Dust</span>
+            <span class="chip" onclick="toggleChipSingle(this,'env-weather')">Magical / Unnatural</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Mood / Tone</label>
+          <div class="chip-group" id="env-mood-chips">
+            <span class="chip" onclick="toggleChipSingle(this,'env-mood')">Serene / Peaceful</span>
+            <span class="chip" onclick="toggleChipSingle(this,'env-mood')">Eerie / Unsettling</span>
+            <span class="chip" onclick="toggleChipSingle(this,'env-mood')">Epic / Grandiose</span>
+            <span class="chip" onclick="toggleChipSingle(this,'env-mood')">Desolate / Lonely</span>
+            <span class="chip" onclick="toggleChipSingle(this,'env-mood')">Dangerous / Tense</span>
+            <span class="chip" onclick="toggleChipSingle(this,'env-mood')">Wondrous / Magical</span>
+            <span class="chip" onclick="toggleChipSingle(this,'env-mood')">Oppressive / Dark</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;">
+        <label style="display:block; margin-bottom:10px; font-family:'DM Mono',monospace; font-size:10px; color:var(--text-dim); letter-spacing:1px; text-transform:uppercase;">Colour Grading Direction</label>
+        <div class="swatch-group" id="env-colors">
+          <div class="swatch" style="background:linear-gradient(135deg,#ff8c00,#ff4500);" onclick="toggleSwatch(this)" title="Warm / Amber sunset"></div>
+          <div class="swatch" style="background:linear-gradient(135deg,#0a0a2e,#1a0533);" onclick="toggleSwatch(this)" title="Dark night / Void"></div>
+          <div class="swatch" style="background:linear-gradient(135deg,#e8e8ff,#b0c4de);" onclick="toggleSwatch(this)" title="Cold / Arctic grey"></div>
+          <div class="swatch" style="background:linear-gradient(135deg,#134e5e,#71b280);" onclick="toggleSwatch(this)" title="Teal / Forest"></div>
+          <div class="swatch" style="background:linear-gradient(135deg,#8b0000,#2c0000);" onclick="toggleSwatch(this)" title="Blood red / Hellish"></div>
+          <div class="swatch" style="background:linear-gradient(135deg,#2c5f2e,#1a3c1b);" onclick="toggleSwatch(this)" title="Deep green / Nature"></div>
+          <div class="swatch" style="background:linear-gradient(135deg,#4a3728,#2c1f14);" onclick="toggleSwatch(this)" title="Earthy / Sepia"></div>
+          <div class="swatch" style="background:linear-gradient(135deg,#667eea,#764ba2);" onclick="toggleSwatch(this)" title="Purple / Mystical"></div>
+          <div class="swatch" style="background:linear-gradient(135deg,#f7971e,#ffd200);" onclick="toggleSwatch(this)" title="Gold / Desert"></div>
+          <div class="swatch" style="background:linear-gradient(135deg,#0f3460,#16213e);" onclick="toggleSwatch(this)" title="Sci-fi Blue"></div>
+          <div class="swatch" style="background:linear-gradient(135deg,#808080,#404040);" onclick="toggleSwatch(this)" title="Grey / Monochrome"></div>
+          <div class="swatch" style="background:linear-gradient(135deg,#00b09b,#96c93d);" onclick="toggleSwatch(this)" title="Vibrant / Tropical"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">Architecture & Materials</div>
+      <div class="field-grid cols-2">
+        <div class="field">
+          <label>Architectural Style</label>
+          <select id="env-arch">
+            <option value="">— Select —</option>
+            <option>Medieval / Stone</option>
+            <option>Ancient / Ruined</option>
+            <option>Modern / Urban</option>
+            <option>Futuristic / Hi-tech</option>
+            <option>Industrial / Brutalist</option>
+            <option>Organic / Natural grown</option>
+            <option>Gothic / Cathedral</option>
+            <option>Asian / Pagoda</option>
+            <option>Desert / Adobe</option>
+            <option>Nordic / Timber</option>
+            <option>No architecture (wilderness)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Structure Condition</label>
+          <select id="env-arch-cond">
+            <option value="">— Select —</option>
+            <option>Pristine / New construction</option>
+            <option>Well-maintained</option>
+            <option>Aged but functional</option>
+            <option>Partially ruined</option>
+            <option>Heavily destroyed</option>
+            <option>Overgrown / Reclaimed by nature</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" style="margin-top:12px;">
+        <label>Primary Surface Materials</label>
+        <div class="chip-group" id="env-mat-chips">
+          <span class="chip" onclick="toggleChip(this,'env-mat')">Stone / Rock</span>
+          <span class="chip" onclick="toggleChip(this,'env-mat')">Wood / Timber</span>
+          <span class="chip" onclick="toggleChip(this,'env-mat')">Metal / Steel</span>
+          <span class="chip" onclick="toggleChip(this,'env-mat')">Glass</span>
+          <span class="chip" onclick="toggleChip(this,'env-mat')">Concrete</span>
+          <span class="chip" onclick="toggleChip(this,'env-mat')">Dirt / Soil</span>
+          <span class="chip" onclick="toggleChip(this,'env-mat')">Snow / Ice</span>
+          <span class="chip" onclick="toggleChip(this,'env-mat')">Sand</span>
+          <span class="chip" onclick="toggleChip(this,'env-mat')">Vegetation</span>
+          <span class="chip" onclick="toggleChip(this,'env-mat')">Crystal / Gem</span>
+          <span class="chip" onclick="toggleChip(this,'env-mat')">Liquid / Fluid</span>
+          <span class="chip" onclick="toggleChip(this,'env-mat')">Organic / Flesh</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">Level Design Hints</div>
+      <div class="field-grid cols-3">
+        <div class="field">
+          <label>Player Traversal</label>
+          <div class="chip-group" id="env-trav-chips">
+            <span class="chip" onclick="toggleChip(this,'env-trav')">Linear path</span>
+            <span class="chip" onclick="toggleChip(this,'env-trav')">Open / Explorable</span>
+            <span class="chip" onclick="toggleChip(this,'env-trav')">Vertical layers</span>
+            <span class="chip" onclick="toggleChip(this,'env-trav')">Maze / Complex</span>
+            <span class="chip" onclick="toggleChip(this,'env-trav')">Arena / Combat zone</span>
+            <span class="chip" onclick="toggleChip(this,'env-trav')">Platforming</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Key Landmark Ideas</label>
+          <textarea id="env-landmarks" placeholder="e.g. crashed ship, ancient altar, collapsed bridge, glowing tree..."></textarea>
+        </div>
+        <div class="field">
+          <label>Unique Level Mechanic / Feature</label>
+          <textarea id="env-mechanic" placeholder="e.g. flooding rooms, moving platforms, day/night shift, destructible walls..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">Vegetation & Nature</div>
+      <div class="field-grid cols-2">
+        <div class="field">
+          <label>Vegetation Density</label>
+          <div class="range-row">
+            <span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text-dim)">None</span>
+            <input type="range" id="env-veg" min="0" max="4" value="2" oninput="updateRangeVal(this, 'env-veg-val', ['None','Sparse','Moderate','Dense','Overgrown'])">
+            <span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text-dim)">Dense</span>
+          </div>
+          <div class="range-val" id="env-veg-val">Moderate</div>
+        </div>
+        <div class="field">
+          <label>Water Elements</label>
+          <div class="chip-group" id="env-water-chips">
+            <span class="chip" onclick="toggleChip(this,'env-water')">None</span>
+            <span class="chip" onclick="toggleChip(this,'env-water')">Puddles</span>
+            <span class="chip" onclick="toggleChip(this,'env-water')">River / Stream</span>
+            <span class="chip" onclick="toggleChip(this,'env-water')">Lake / Pond</span>
+            <span class="chip" onclick="toggleChip(this,'env-water')">Ocean / Sea</span>
+            <span class="chip" onclick="toggleChip(this,'env-water')">Waterfall</span>
+            <span class="chip" onclick="toggleChip(this,'env-water')">Toxic / Lava</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="actions-row">
+      <button class="btn btn-ghost" onclick="switchTabByName('character')">← Back</button>
+      <button class="btn btn-primary" onclick="switchTabByName('props')">Next: Props →</button>
+    </div>
+  </div>
+
+  <!-- ======== PROPS ======== -->
+  <div class="tab-panel" id="panel-props">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title">Props & <span>Assets</span></div>
+        <div class="panel-desc">// Interactive objects, dressing & set pieces</div>
+      </div>
+      <div class="panel-badge">LAYER 03 / PROPS</div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">Prop Categories Needed</div>
+      <div class="field">
+        <label>Which prop types are required?</label>
+        <div class="chip-group" id="props-cat-chips">
+          <span class="chip" onclick="toggleChip(this,'props-cat')">Weapons / Tools</span>
+          <span class="chip" onclick="toggleChip(this,'props-cat')">Collectibles / Pickups</span>
+          <span class="chip" onclick="toggleChip(this,'props-cat')">Furniture / Interior</span>
+          <span class="chip" onclick="toggleChip(this,'props-cat')">Vehicles</span>
+          <span class="chip" onclick="toggleChip(this,'props-cat')">Containers / Crates</span>
+          <span class="chip" onclick="toggleChip(this,'props-cat')">Doors / Gates</span>
+          <span class="chip" onclick="toggleChip(this,'props-cat')">Switches / Levers</span>
+          <span class="chip" onclick="toggleChip(this,'props-cat')">Lighting (candles, lamps)</span>
+          <span class="chip" onclick="toggleChip(this,'props-cat')">Nature / Organic</span>
+          <span class="chip" onclick="toggleChip(this,'props-cat')">Ruins / Debris</span>
+          <span class="chip" onclick="toggleChip(this,'props-cat')">Signage / Text</span>
+          <span class="chip" onclick="toggleChip(this,'props-cat')">Tech / Terminals</span>
+          <span class="chip" onclick="toggleChip(this,'props-cat')">Food / Consumables</span>
+          <span class="chip" onclick="toggleChip(this,'props-cat')">Books / Documents</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">Weapons & Combat Props</div>
+      <div class="field-grid cols-2">
+        <div class="field">
+          <label>Melee Weapons</label>
+          <input type="text" id="props-melee" placeholder="e.g. longsword, battle axe, spear, katana, dagger...">
+        </div>
+        <div class="field">
+          <label>Ranged Weapons</label>
+          <input type="text" id="props-ranged" placeholder="e.g. bow, crossbow, pistol, rifle, spell orb...">
+        </div>
+        <div class="field">
+          <label>Shields / Defensive</label>
+          <input type="text" id="props-shields" placeholder="e.g. tower shield, buckler, magical barrier rune...">
+        </div>
+        <div class="field">
+          <label>Weapon Style / Era</label>
+          <select id="props-weapon-style">
+            <option value="">— Select —</option>
+            <option>Primitive / Stone Age</option>
+            <option>Ancient (Bronze / Iron)</option>
+            <option>Medieval</option>
+            <option>Renaissance / Early Gunpowder</option>
+            <option>Industrial / Victorian</option>
+            <option>Modern / Military</option>
+            <option>Futuristic / Energy</option>
+            <option>Magical / Arcane</option>
+            <option>Mixed / Hybrid</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">Environmental Props & Dressing</div>
+      <div class="field-grid cols-2">
+        <div class="field">
+          <label>Priority Set Pieces</label>
+          <textarea id="props-setpieces" placeholder="List key large props that define the space, e.g. ruined throne, crashed spacecraft, giant tree, campfire..."></textarea>
+        </div>
+        <div class="field">
+          <label>Background Dressing (clutter)</label>
+          <textarea id="props-clutter" placeholder="List smaller fill objects for world believability, e.g. barrels, broken pottery, scattered bones, cables..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">Interactive & Game Objects</div>
+      <div class="field-grid cols-2">
+        <div class="field">
+          <label>Key Interactive Props</label>
+          <textarea id="props-interactive" placeholder="Objects the player can use, trigger, collect, or operate during gameplay..."></textarea>
+        </div>
+        <div class="field">
+          <label>Collectibles / Loot Types</label>
+          <input type="text" id="props-collectibles" placeholder="e.g. glowing orbs, rune fragments, gold coins, skill books...">
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">Vehicles & Mounts</div>
+      <div class="field-grid cols-2">
+        <div class="field">
+          <label>Vehicle Types</label>
+          <input type="text" id="props-vehicles" placeholder="e.g. horse, motorcycle, airship, mech walker, rowboat... (or none)">
+        </div>
+        <div class="field">
+          <label>Mount / Creature Rides</label>
+          <input type="text" id="props-mounts" placeholder="e.g. wyvern, elephant, wolf, mechanical steed... (or none)">
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">Style Consistency</div>
+      <div class="field-grid cols-3">
+        <div class="field">
+          <label>Prop Design Language</label>
+          <select id="props-design-lang">
+            <option value="">— Select —</option>
+            <option>Organic / Hand-crafted</option>
+            <option>Industrial / Mass-produced</option>
+            <option>Ornate / Decorative</option>
+            <option>Utilitarian / Functional</option>
+            <option>Ancient / Weathered</option>
+            <option>High-tech / Sleek</option>
+            <option>Mixed / Eclectic</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Prop Condition Overall</label>
+          <select id="props-condition">
+            <option value="">— Select —</option>
+            <option>Pristine / Mint</option>
+            <option>Used / Worn</option>
+            <option>Damaged / Battle-scarred</option>
+            <option>Ancient / Decayed</option>
+            <option>Mix of conditions</option>
+          </select>
+        </div>
+        <div class="field range-field">
+          <label>Prop Detail Level</label>
+          <div class="range-row">
+            <span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text-dim)">Low</span>
+            <input type="range" id="props-detail" min="1" max="5" value="3" oninput="updateRangeVal(this, 'props-detail-val', ['Low','Moderate','Balanced','High','Hero Asset'])">
+            <span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text-dim)">Hero</span>
+          </div>
+          <div class="range-val" id="props-detail-val">Balanced</div>
+        </div>
+      </div>
+      <div class="field" style="margin-top:12px;">
+        <label>Special Effects / VFX on Props</label>
+        <div class="chip-group" id="props-vfx-chips">
+          <span class="chip" onclick="toggleChip(this,'props-vfx')">None</span>
+          <span class="chip" onclick="toggleChip(this,'props-vfx')">Glowing / Emissive</span>
+          <span class="chip" onclick="toggleChip(this,'props-vfx')">Particle effects</span>
+          <span class="chip" onclick="toggleChip(this,'props-vfx')">Animated / Moving</span>
+          <span class="chip" onclick="toggleChip(this,'props-vfx')">Destructible</span>
+          <span class="chip" onclick="toggleChip(this,'props-vfx')">Wet / Reflective</span>
+          <span class="chip" onclick="toggleChip(this,'props-vfx')">Holographic / Digital</span>
+          <span class="chip" onclick="toggleChip(this,'props-vfx')">Burning / Fire</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">Additional Notes</div>
+      <div class="field">
+        <label>Prop Notes / Special Requirements</label>
+        <textarea id="props-notes" style="min-height:100px;" placeholder="Any additional context, inspiration references, or specific technical requirements for props..."></textarea>
+      </div>
+    </div>
+
+    <div class="actions-row">
+      <button class="btn btn-ghost" onclick="switchTabByName('environment')">← Back</button>
+      <button class="btn btn-primary" onclick="generateBrief()">Generate Design Brief →</button>
+    </div>
+  </div>
+
+  <!-- ======== OUTPUT ======== -->
+  <div class="tab-panel" id="panel-output">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title">Design <span>Brief</span></div>
+        <div class="panel-desc">// Compiled asset specification document</div>
+      </div>
+      <div class="panel-badge">LAYER 04 / OUTPUT</div>
+    </div>
+
+    <div class="output-grid" id="brief-output">
+      <div class="output-card full" style="text-align:center; padding:60px; border-style:dashed; color:var(--text-muted);">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:3px;margin-bottom:10px;">Brief Not Yet Generated</div>
+        <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--text-muted);">Complete the Character, Environment & Props tabs, then click Generate Design Brief</div>
+      </div>
+    </div>
+
+    <div class="actions-row" id="output-actions" style="display:none;">
+      <button class="btn btn-ghost" onclick="switchTabByName('props')">← Edit Props</button>
+      <div style="display:flex;gap:10px;">
+        <button class="btn btn-ghost" onclick="copyBrief()">⎘ Copy Brief</button>
+        <button class="btn btn-ghost" onclick="downloadBrief()">↓ Download .txt</button>
+        <button class="btn btn-danger" onclick="resetAll()">✕ Reset All</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Toast notification -->
+<div class="toast" id="toast">✓ <span id="toast-msg">Copied!</span></div>
+
+<script>
+// =================== CHIP LOGIC ===================
+function toggleChip(el, group) {
+  el.classList.toggle('selected');
+  updateProgress();
+}
+
+function toggleChipSingle(el, group) {
+  const siblings = el.parentElement.querySelectorAll('.chip');
+  siblings.forEach(c => c !== el && c.classList.remove('selected'));
+  el.classList.toggle('selected');
+  updateProgress();
+}
+
+function getChips(groupId) {
+  const container = document.querySelector(`[id="${groupId}-chips"]`);
+  if (!container) return [];
+  return Array.from(container.querySelectorAll('.chip.selected')).map(c => c.textContent.trim());
+}
+
+// =================== SWATCH LOGIC ===================
+function toggleSwatch(el) {
+  const group = el.parentElement;
+  const selected = group.querySelectorAll('.swatch.selected');
+  if (el.classList.contains('selected')) {
+    el.classList.remove('selected');
+  } else if (selected.length < 4) {
+    el.classList.add('selected');
+  }
+}
+
+function getSwatches(groupId) {
+  const group = document.getElementById(groupId);
+  if (!group) return [];
+  return Array.from(group.querySelectorAll('.swatch.selected')).map(s => s.title);
+}
+
+// =================== RANGE ===================
+function updateRangeVal(input, valId, labels) {
+  document.getElementById(valId).textContent = labels[parseInt(input.value)] || input.value;
+}
+
+// =================== TAB SWITCHING ===================
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  btn.classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function switchTabByName(name) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  const tabMap = { character: 0, environment: 1, props: 2, output: 3 };
+  document.querySelectorAll('.tab-btn')[tabMap[name]].classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+// =================== PROGRESS ===================
+function updateProgress() {
+  const checks = [
+    document.getElementById('char-name').value.trim(),
+    document.getElementById('char-role').value,
+    document.getElementById('char-genre').value,
+    document.getElementById('env-location').value,
+    document.getElementById('env-biome').value,
+    getChips('char-style').length > 0,
+    getChips('env-mood').length > 0,
+  ];
+  const done = checks.filter(Boolean).length;
+  const pct = Math.round((done / checks.length) * 100);
+  document.getElementById('globalProgress').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `COMPLETION ${pct}%`;
+}
+
+// =================== VALUE HELPER ===================
+function val(id, fallback = '—') {
+  const el = document.getElementById(id);
+  if (!el) return fallback;
+  return el.value.trim() || fallback;
+}
+
+// =================== GENERATE BRIEF ===================
+function generateBrief() {
+  switchTabByName('output');
+
+  const charColors = getSwatches('char-colors');
+  const envColors = getSwatches('env-colors');
+  const charStyle = getChips('char-style');
+  const charTraits = getChips('char-traits');
+  const charLoco = getChips('char-loco');
+  const charCombat = getChips('char-combat');
+  const envTime = getChips('env-time');
+  const envWeather = getChips('env-weather');
+  const envMood = getChips('env-mood');
+  const envMat = getChips('env-mat');
+  const envTrav = getChips('env-trav');
+  const envWater = getChips('env-water');
+  const propsCat = getChips('props-cat');
+  const propsVfx = getChips('props-vfx');
+
+  const polyLabels = ['','Low Poly','Mobile','Mid','High-End','Cinematic'];
+  const vegLabels = ['None','Sparse','Moderate','Dense','Overgrown'];
+  const detailLabels = ['','Low','Moderate','Balanced','High','Hero Asset'];
+
+  const charPoly = polyLabels[parseInt(document.getElementById('char-poly').value)] || 'Mid';
+  const envVeg = vegLabels[parseInt(document.getElementById('env-veg').value)] || 'Moderate';
+  const propsDetail = detailLabels[parseInt(document.getElementById('props-detail').value)] || 'Balanced';
+
+  function makeTag(v) { return v ? `<span class="tag">${v}</span>` : ''; }
+  function makeTags(arr) { return arr.length ? arr.map(makeTag).join('') : '<span style="color:var(--text-muted)">—</span>'; }
+
+  function row(key, value) {
+    const display = value && value !== '—' ? `<span class="brief-val">${value}</span>` : `<span style="color:var(--text-muted)">Not specified</span>`;
+    return `<div class="brief-line"><span class="brief-key">${key}</span>${display}</div>`;
+  }
+
+  function rowTags(key, arr) {
+    return `<div class="brief-line"><span class="brief-key">${key}</span><span class="brief-val">${makeTags(arr)}</span></div>`;
+  }
+
+  const briefHTML = `
+    <div class="output-card">
+      <div class="output-card-header">🧍 Character Overview</div>
+      <div class="output-card-body">
+        ${row('Name', val('char-name'))}
+        ${row('Role', val('char-role'))}
+        ${row('Age Range', val('char-age'))}
+        ${row('Height', val('char-height'))}
+        ${row('Body Type', val('char-body'))}
+        ${row('Silhouette', val('char-silhouette'))}
+        ${row('Genre', val('char-genre'))}
+        ${row('Cultural Ref.', val('char-culture'))}
+      </div>
+    </div>
+
+    <div class="output-card">
+      <div class="output-card-header">🎨 Character Style & Costume</div>
+      <div class="output-card-body">
+        ${rowTags('Art Direction', charStyle)}
+        ${row('Outfit', val('char-outfit'))}
+        ${row('Condition', val('char-condition'))}
+        ${row('Accessories', val('char-accessories'))}
+        ${row('Markings', val('char-markings'))}
+        ${charColors.length ? `<div class="brief-line"><span class="brief-key">Palette</span><span class="brief-val">${charColors.map(c => `<span class="tag">${c}</span>`).join('')}</span></div>` : ''}
+        ${rowTags('Personality', charTraits)}
+      </div>
+    </div>
+
+    <div class="output-card">
+      <div class="output-card-header">⚙️ Character Rig & Tech</div>
+      <div class="output-card-body">
+        ${rowTags('Locomotion', charLoco)}
+        ${rowTags('Combat Style', charCombat)}
+        ${row('Poly Budget', charPoly)}
+        ${row('Platform', val('char-platform'))}
+        ${val('char-backstory') !== '—' ? row('Backstory', val('char-backstory')) : ''}
+      </div>
+    </div>
+
+    <div class="output-card">
+      <div class="output-card-header">🏔️ Environment Overview</div>
+      <div class="output-card-body">
+        ${row('Location Type', val('env-location'))}
+        ${row('Biome', val('env-biome'))}
+        ${row('Scale', val('env-scale'))}
+        ${rowTags('Time of Day', envTime)}
+        ${rowTags('Weather', envWeather)}
+        ${rowTags('Mood', envMood)}
+        ${envColors.length ? `<div class="brief-line"><span class="brief-key">Colour Grade</span><span class="brief-val">${envColors.map(c=>`<span class="tag">${c}</span>`).join('')}</span></div>` : ''}
+      </div>
+    </div>
+
+    <div class="output-card">
+      <div class="output-card-header">🏛️ Architecture & Materials</div>
+      <div class="output-card-body">
+        ${row('Arch. Style', val('env-arch'))}
+        ${row('Condition', val('env-arch-cond'))}
+        ${rowTags('Materials', envMat)}
+        ${rowTags('Traversal', envTrav)}
+        ${row('Vegetation', envVeg)}
+        ${rowTags('Water', envWater)}
+        ${val('env-landmarks') !== '—' ? row('Landmarks', val('env-landmarks')) : ''}
+        ${val('env-mechanic') !== '—' ? row('Level Mechanic', val('env-mechanic')) : ''}
+      </div>
+    </div>
+
+    <div class="output-card">
+      <div class="output-card-header">🪑 Props & Assets</div>
+      <div class="output-card-body">
+        ${rowTags('Categories', propsCat)}
+        ${val('props-melee') !== '—' ? row('Melee', val('props-melee')) : ''}
+        ${val('props-ranged') !== '—' ? row('Ranged', val('props-ranged')) : ''}
+        ${val('props-shields') !== '—' ? row('Shields', val('props-shields')) : ''}
+        ${row('Weapon Style', val('props-weapon-style'))}
+        ${val('props-vehicles') !== '—' ? row('Vehicles', val('props-vehicles')) : ''}
+        ${val('props-mounts') !== '—' ? row('Mounts', val('props-mounts')) : ''}
+        ${row('Design Language', val('props-design-lang'))}
+        ${row('Prop Condition', val('props-condition'))}
+        ${row('Detail Level', propsDetail)}
+        ${rowTags('VFX', propsVfx)}
+      </div>
+    </div>
+
+    ${(val('props-setpieces') !== '—' || val('props-clutter') !== '—' || val('props-interactive') !== '—') ? `
+    <div class="output-card full">
+      <div class="output-card-header">🎭 Set Pieces & World Dressing</div>
+      <div class="output-card-body">
+        ${val('props-setpieces') !== '—' ? row('Key Set Pieces', val('props-setpieces')) : ''}
+        ${val('props-clutter') !== '—' ? row('Background Clutter', val('props-clutter')) : ''}
+        ${val('props-interactive') !== '—' ? row('Interactive Props', val('props-interactive')) : ''}
+        ${val('props-collectibles') !== '—' ? row('Collectibles', val('props-collectibles')) : ''}
+      </div>
+    </div>` : ''}
+
+    <div class="output-card full">
+      <div class="output-card-header">📄 Exportable Text Brief</div>
+      <div class="output-card-body">
+        <div class="export-box" id="export-text">${generateTextBrief(charStyle, charTraits, charLoco, charCombat, envTime, envWeather, envMood, envMat, envTrav, envWater, propsCat, propsVfx, charColors, envColors, charPoly, envVeg, propsDetail)}</div>
+        <div style="margin-top:14px; display:flex; gap:10px;">
+          <button class="btn btn-ghost" onclick="copyBrief()">⎘ Copy Text</button>
+          <button class="btn btn-ghost" onclick="downloadBrief()">↓ Download .txt</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('brief-output').innerHTML = briefHTML;
+  document.getElementById('output-actions').style.display = 'flex';
+
+  showToast('Design brief generated!');
+}
+
+function generateTextBrief(charStyle, charTraits, charLoco, charCombat, envTime, envWeather, envMood, envMat, envTrav, envWater, propsCat, propsVfx, charColors, envColors, charPoly, envVeg, propsDetail) {
+  const lines = [];
+  const sep = '─'.repeat(52);
+  const now = new Date().toLocaleDateString('en-IE', { day:'2-digit', month:'short', year:'numeric' });
+
+  lines.push('FORGE — 3D GAME DESIGN BRIEF');
+  lines.push(`Generated: ${now}`);
+  lines.push(sep);
+
+  lines.push('');
+  lines.push('[ CHARACTER ]');
+  lines.push(`Name             : ${val('char-name')}`);
+  lines.push(`Role             : ${val('char-role')}`);
+  lines.push(`Age Range        : ${val('char-age')}`);
+  lines.push(`Height           : ${val('char-height')}`);
+  lines.push(`Body Type        : ${val('char-body')}`);
+  lines.push(`Silhouette       : ${val('char-silhouette')}`);
+  lines.push(`Genre            : ${val('char-genre')}`);
+  lines.push(`Cultural Ref.    : ${val('char-culture')}`);
+  lines.push(`Art Direction    : ${charStyle.join(', ') || '—'}`);
+  lines.push(`Outfit           : ${val('char-outfit')}`);
+  lines.push(`Condition        : ${val('char-condition')}`);
+  lines.push(`Palette          : ${charColors.join(', ') || '—'}`);
+  lines.push(`Accessories      : ${val('char-accessories')}`);
+  lines.push(`Markings         : ${val('char-markings')}`);
+  lines.push(`Personality      : ${charTraits.join(', ') || '—'}`);
+  lines.push(`Locomotion       : ${charLoco.join(', ') || '—'}`);
+  lines.push(`Combat Style     : ${charCombat.join(', ') || '—'}`);
+  lines.push(`Poly Budget      : ${charPoly}`);
+  lines.push(`Platform         : ${val('char-platform')}`);
+  if (val('char-backstory') !== '—') lines.push(`Backstory        : ${val('char-backstory')}`);
+
+  lines.push('');
+  lines.push(sep);
+  lines.push('[ ENVIRONMENT ]');
+  lines.push(`Location Type    : ${val('env-location')}`);
+  lines.push(`Biome            : ${val('env-biome')}`);
+  lines.push(`Scale            : ${val('env-scale')}`);
+  lines.push(`Time of Day      : ${envTime.join(', ') || '—'}`);
+  lines.push(`Weather          : ${envWeather.join(', ') || '—'}`);
+  lines.push(`Mood             : ${envMood.join(', ') || '—'}`);
+  lines.push(`Colour Grade     : ${envColors.join(', ') || '—'}`);
+  lines.push(`Arch. Style      : ${val('env-arch')}`);
+  lines.push(`Arch. Condition  : ${val('env-arch-cond')}`);
+  lines.push(`Materials        : ${envMat.join(', ') || '—'}`);
+  lines.push(`Traversal        : ${envTrav.join(', ') || '—'}`);
+  lines.push(`Vegetation       : ${envVeg}`);
+  lines.push(`Water            : ${envWater.join(', ') || '—'}`);
+  if (val('env-landmarks') !== '—') lines.push(`Landmarks        : ${val('env-landmarks')}`);
+  if (val('env-mechanic') !== '—') lines.push(`Level Mechanic   : ${val('env-mechanic')}`);
+  if (val('env-custom') !== '—') lines.push(`World Notes      : ${val('env-custom')}`);
+
+  lines.push('');
+  lines.push(sep);
+  lines.push('[ PROPS & ASSETS ]');
+  lines.push(`Categories       : ${propsCat.join(', ') || '—'}`);
+  if (val('props-melee') !== '—') lines.push(`Melee            : ${val('props-melee')}`);
+  if (val('props-ranged') !== '—') lines.push(`Ranged           : ${val('props-ranged')}`);
+  if (val('props-shields') !== '—') lines.push(`Shields          : ${val('props-shields')}`);
+  lines.push(`Weapon Style     : ${val('props-weapon-style')}`);
+  if (val('props-vehicles') !== '—') lines.push(`Vehicles         : ${val('props-vehicles')}`);
+  if (val('props-mounts') !== '—') lines.push(`Mounts           : ${val('props-mounts')}`);
+  if (val('props-setpieces') !== '—') lines.push(`Set Pieces       : ${val('props-setpieces')}`);
+  if (val('props-clutter') !== '—') lines.push(`Clutter          : ${val('props-clutter')}`);
+  if (val('props-interactive') !== '—') lines.push(`Interactive      : ${val('props-interactive')}`);
+  if (val('props-collectibles') !== '—') lines.push(`Collectibles     : ${val('props-collectibles')}`);
+  lines.push(`Design Language  : ${val('props-design-lang')}`);
+  lines.push(`Prop Condition   : ${val('props-condition')}`);
+  lines.push(`Detail Level     : ${propsDetail}`);
+  lines.push(`VFX              : ${propsVfx.join(', ') || '—'}`);
+  if (val('props-notes') !== '—') lines.push(`Notes            : ${val('props-notes')}`);
+
+  lines.push('');
+  lines.push(sep);
+  lines.push('Generated with FORGE — 3D Game Design Assistant');
+
+  return lines.join('\n');
+}
+
+// =================== EXPORT ===================
+function getTextBrief() {
+  const el = document.getElementById('export-text');
+  return el ? el.textContent : '';
+}
+
+function copyBrief() {
+  const text = getTextBrief();
+  if (!text) return;
+  navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard!'));
+}
+
+function downloadBrief() {
+  const text = getTextBrief();
+  if (!text) return;
+  const charName = val('char-name', 'untitled');
+  const blob = new Blob([text], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `forge-brief-${charName.toLowerCase().replace(/\s+/g,'-')}.txt`;
+  a.click();
+  showToast('Downloading brief...');
+}
+
+// =================== RESET ===================
+function resetAll() {
+  if (!confirm('Reset all fields and start over?')) return;
+  document.querySelectorAll('input[type="text"], textarea').forEach(el => el.value = '');
+  document.querySelectorAll('select').forEach(el => el.selectedIndex = 0);
+  document.querySelectorAll('input[type="range"]').forEach(el => {
+    el.value = el.min || 1;
+    el.dispatchEvent(new Event('input'));
+  });
+  document.querySelectorAll('.chip.selected').forEach(el => el.classList.remove('selected'));
+  document.querySelectorAll('.swatch.selected').forEach(el => el.classList.remove('selected'));
+  document.getElementById('brief-output').innerHTML = `
+    <div class="output-card full" style="text-align:center; padding:60px; border-style:dashed; color:var(--text-muted);">
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:3px;margin-bottom:10px;">Brief Not Yet Generated</div>
+      <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--text-muted);">Complete the Character, Environment & Props tabs, then click Generate Design Brief</div>
+    </div>`;
+  document.getElementById('output-actions').style.display = 'none';
+  updateProgress();
+  switchTabByName('character');
+  showToast('All fields reset');
+}
+
+// =================== TOAST ===================
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+// =================== INIT ===================
+updateProgress();
+['char-poly','env-veg','props-detail'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.dispatchEvent(new Event('input'));
+});
+</script>
+</body>
+</html>
